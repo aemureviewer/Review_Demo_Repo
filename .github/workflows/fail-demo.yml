@@ -1,0 +1,43 @@
+name: Failing demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      fail:
+        description: Make it fail
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    name: A job that works
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say hello
+        run: echo "This job always works."
+
+  second:
+    name: A job that can fail
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: A step that works
+        run: echo "This step always works."
+
+      - name: A step that fails when asked
+        env:
+          SHOULD_FAIL: ${{ inputs.fail }}
+        run: |
+          if [ "$SHOULD_FAIL" = "true" ]; then
+            echo "::error::This step failed on purpose, so you can see what a failed run looks like."
+            exit 1
+          fi
+          echo "Not failing this time."
+
+      - name: A step that runs even after a failure
+        if: ${{ always() }}
+        run: echo "This step runs either way."

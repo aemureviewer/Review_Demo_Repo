@@ -1,0 +1,40 @@
+name: Slow demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: How long it runs
+        type: choice
+        default: "90"
+        options:
+          - "30"
+          - "90"
+          - "180"
+
+permissions:
+  contents: read
+
+jobs:
+  slow:
+    name: Count slowly
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Warm up
+        run: |
+          echo "This action takes a while on purpose, so you can watch it and try Cancel."
+          sleep 5
+
+      - name: Count
+        env:
+          TOTAL: ${{ inputs.seconds }}
+        run: |
+          for ((left = TOTAL; left > 0; left -= 10)); do
+            echo "$left seconds to go"
+            sleep 10
+          done
+          echo "Finished counting."
+
+      - name: Wrap up
+        run: echo "### The slow demo finished" >> "$GITHUB_STEP_SUMMARY"

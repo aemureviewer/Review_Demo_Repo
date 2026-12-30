@@ -1,0 +1,63 @@
+name: Options demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Who to greet
+        type: string
+        default: "reviewer"
+      shout:
+        description: Greet in capital letters
+        type: boolean
+        default: false
+      colour:
+        description: Favourite colour
+        type: choice
+        default: blue
+        options:
+          - blue
+          - green
+          - orange
+
+permissions:
+  contents: read
+
+jobs:
+  greet:
+    name: Use the options
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Make the greeting
+        env:
+          GREET_NAME: ${{ inputs.name }}
+          GREET_SHOUT: ${{ inputs.shout }}
+          GREET_COLOUR: ${{ inputs.colour }}
+        run: |
+          mkdir -p out
+          node --input-type=module -e "
+            import { greeting } from './src/greeting.js';
+            import { writeFileSync } from 'node:fs';
+            const text = greeting(process.env.GREET_NAME, process.env.GREET_SHOUT === 'true') + ' Your colour is ' + process.env.GREET_COLOUR + '.';
+            console.log(text);
+            writeFileSync('out/greeting.txt', text + '\n');
+          "
+          {
+            echo "### $(cat out/greeting.txt)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the greeting as a build
+        uses: actions/upload-artifact@v4
+        with:
+          name: greeting
+          path: out/greeting.txt
+          retention-days: 7

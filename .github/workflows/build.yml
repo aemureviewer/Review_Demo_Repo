@@ -1,0 +1,54 @@
+name: Build the demo site
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: Text shown on the built page
+        type: string
+        default: "built from AEMU"
+  push:
+    branches:
+      - main
+  pull_request: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build the site
+        env:
+          BUILD_LABEL: ${{ inputs.label || format('commit {0}', github.sha) }}
+        run: npm run build
+
+      - name: Save the site as a build
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-site
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Write the summary
+        run: |
+          {
+            echo "### The demo site was built"
+            echo ""
+            echo "Download **demo-site** from this run to see it."
+          } >> "$GITHUB_STEP_SUMMARY"
